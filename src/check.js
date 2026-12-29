@@ -2,6 +2,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { builtinModules } from "node:module";
 import path from "node:path";
 import ts from "typescript";
+import { isCounterexample, shorten } from "./text.js";
 
 const OPTIONS = {
   target: ts.ScriptTarget.ESNext,
@@ -30,8 +31,6 @@ const NO_MEMBER = new Set([2339, 2551, 2694]);
 const NO_OPTION = new Set([2353, 2561]);
 const DEPRECATED = new Set([6385, 6387]);
 
-const COUNTEREXAMPLE = /[❌🚫⛔]|\b(?:before|deprecated|old|legacy|previously|wrong|incorrect|bad|avoid|don['’]t|do not|never|removed|no longer)\b/iu;
-
 const PLACEHOLDER = /^(?:@(?:acme|app|example|repo|scope|todo|ui|workspace|(?:my|your)?-?(?:org|company|team))\/|(?:my|your|some|example)-)/;
 
 export function packageName(specifier) {
@@ -44,13 +43,6 @@ export function packageName(specifier) {
 export function importedPackages(snippet) {
   const { importedFiles } = ts.preProcessFile(snippet.code, true, true);
   return [...new Set(importedFiles.map((file) => packageName(file.fileName)).filter(Boolean))];
-}
-
-// Documents show old code on purpose in migration notes and "don't do this" examples.
-function isCounterexample(snippet, line) {
-  const above = snippet.code.split("\n").slice(0, line + 1).reverse();
-  const comment = above.find((text) => /(?:^|\s)\/[/*]|^\s*\*/.test(text)) ?? "";
-  return COUNTEREXAMPLE.test(comment) || COUNTEREXAMPLE.test(snippet.intro);
 }
 
 const owners = new Map();
@@ -134,11 +126,6 @@ function isOnSubtype(type, property, program) {
     .filter((symbol) => symbol.flags & (ts.SymbolFlags.Class | ts.SymbolFlags.Interface))
     .map((symbol) => checker.getDeclaredTypeOfSymbol(symbol))
     .some((candidate) => checker.getPropertyOfType(candidate, property) && inherits(candidate, type.getSymbol()));
-}
-
-function shorten(code) {
-  const line = code.replace(/\s+/g, " ");
-  return line.length > 60 ? `${line.slice(0, 57)}...` : line;
 }
 
 const unknownOption = (name, didYouMean, pkg) =>

@@ -1,7 +1,7 @@
 {
   "name": "stale-snippets",
-  "version": "0.1.0",
-  "description": "Find JavaScript and TypeScript examples in Markdown that no longer match the npm packages they import",
+  "version": "0.2.0",
+  "description": "Find JavaScript, TypeScript and Python examples in Markdown that no longer match the npm and PyPI packages they import",
   "type": "module",
   "bin": {
     "stale-snippets": "src/cli.js"
@@ -24,11 +24,14 @@
     "markdown",
     "agent-skills",
     "typescript",
+    "python",
     "linter"
   ],
   "author": "Md Nazmul Islam Khan",
   "license": "MIT",
   "dependencies": {
+    "fflate": "~0.8.4",
+    "pyright": "1.1.414",
     "typescript": "~6.0.3"
   }
 }

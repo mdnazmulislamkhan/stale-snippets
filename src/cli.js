@@ -5,8 +5,8 @@ import { defaultStoreDir } from "./store.js";
 
 const USAGE = `Usage: stale-snippets [options] <file or directory>...
 
-Checks the JavaScript and TypeScript examples in Markdown files against the
-published types of the npm packages they import.
+Checks the JavaScript, TypeScript and Python examples in Markdown files against
+the npm and PyPI packages they import.
 
 Options:
   --strict       exit with 1 for warnings too

@@ -23,8 +23,8 @@ test("handles Windows line endings and an unclosed fence", () => {
   assert.deepEqual(fencedBlocks("```js\none"), []);
 });
 
-test("keeps only JavaScript and TypeScript", () => {
-  const blocks = fencedBlocks("```tsx\na\n```\n```python\nb\n```\n```\nc\n```\n```MJS\nd\n```\n");
+test("keeps only the languages it can check", () => {
+  const blocks = fencedBlocks("```tsx\na\n```\n```ruby\nb\n```\n```\nc\n```\n```MJS\nd\n```\n");
   assert.deepEqual(codeSnippets(blocks).map(({ extension }) => extension), ["tsx", "jsx"]);
 });
 

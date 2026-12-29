@@ -1,6 +1,9 @@
+import { normalizeName } from "./pypi.js";
+
 const LANGUAGES = {
   js: "jsx", javascript: "jsx", jsx: "jsx", mjs: "jsx", cjs: "jsx",
   ts: "ts", typescript: "ts", mts: "ts", cts: "ts", tsx: "tsx",
+  py: "py", python: "py", python3: "py", pycon: "py", ipython: "py",
 };
 
 const IGNORE_COMMENT = /<!--\s*stale-snippets-ignore\s*-->/;
@@ -14,7 +17,7 @@ export function fencedBlocks(markdown) {
     if (open) {
       const close = line.match(/^[\s>]*(`{3,}|~{3,})\s*$/);
       if (close && close[1][0] === open.fence[0] && close[1].length >= open.fence.length) {
-        blocks.push({ lang: open.lang, line: open.line, intro: open.intro, code: open.lines.join("\n") });
+        blocks.push({ lang: open.lang, title: open.title, line: open.line, intro: open.intro, code: open.lines.join("\n") });
         open = null;
         lastText = "";
       } else {
@@ -22,9 +25,9 @@ export function fencedBlocks(markdown) {
       }
       return;
     }
-    const start = line.match(/^[\s>]*(?:[-*+]\s+|\d+[.)]\s+)?(`{3,}|~{3,})\s*\{?\.?([\w+-]*)[^`]*$/);
+    const start = line.match(/^[\s>]*(?:[-*+]\s+|\d+[.)]\s+)?(`{3,}|~{3,})\s*\{?\.?([\w+-]*)([^`]*)$/);
     if (start) {
-      open = { fence: start[1], lang: start[2].toLowerCase(), line: index + 2, intro: lastText, lines: [] };
+      open = { fence: start[1], lang: start[2].toLowerCase(), title: start[3], line: index + 2, intro: lastText, lines: [] };
     } else if (line.trim()) {
       lastText = line.trim();
     }
@@ -58,4 +61,26 @@ export function pinnedVersions(markdown, blocks) {
     for (const [, name, range] of block.code.matchAll(JSON_ENTRY)) pin(name, range);
   }
   return pins;
+}
+
+const PYTHON_INSTALL = /\b(?:pip3?\s+install|(?:uv|poetry|pdm)\s+add)\s+([^\n`&|;]+)/g;
+const CLAUSE = String.raw`(?:===?|~=|!=|<=?|>=?)\s*\d[\w.*+!]*`;
+const RANGE = String.raw`${CLAUSE}(?:\s*,\s*${CLAUSE})*`;
+const REQUIREMENT = new RegExp(String.raw`^([A-Za-z0-9][\w.-]*)(?:\[[^\]]*\])?\s*(${RANGE})?$`);
+const PINNED_LINE = new RegExp(String.raw`^\s*["']?([A-Za-z0-9][\w.-]*(?:\[[^\]]*\])?\s*${RANGE})["']?,?\s*(?:#.*)?$`, "gm");
+
+// Python packages the document installs, with the version range it asks for or "latest".
+export function pythonRequirements(markdown, blocks) {
+  const listed = blocks.filter((block) => /^(?:|txt|text|toml|requirements)$/.test(block.lang))
+    .flatMap((block) => [...block.code.matchAll(PINNED_LINE)].map(([, requirement]) => requirement));
+  const installed = [...markdown.matchAll(PYTHON_INSTALL)]
+    .flatMap(([, args]) => args.match(/"[^"]*"|'[^']*'|\S+/g) ?? []);
+  const ranges = new Map();
+  for (const text of [...installed, ...listed]) {
+    const match = text.trim().replace(/^["']|["']$/g, "").match(REQUIREMENT);
+    if (!match) continue;
+    const name = normalizeName(match[1]);
+    if (!ranges.has(name) || ranges.get(name) === "latest") ranges.set(name, match[2] ?? "latest");
+  }
+  return ranges;
 }
